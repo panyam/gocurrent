@@ -11,6 +11,7 @@
 - event-log: Generic append-only Queue[T] with offset-based reads, per-subscriber wake-ups, late-subscriber replay; multi-producer N-consumer
 - barrier-resolution: Per-entry Resolve/AwaitResolution + AppendBarrier producer-blocking convenience; first-writer-wins under multi-resolver
 - thread-safe-map: Atomic map operations
+- keyed-slot-gate: KeyGate[K] limits how many keys do work at once; one key's callers share its slot, and a holder passes again for nested work
 
 ## Module
 github.com/panyam/gocurrent

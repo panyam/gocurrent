@@ -20,6 +20,9 @@
 //     N-consumer; late subscribers can replay from offset 0. AppendBarrier
 //     blocks the producer until a consumer (or out-of-band signal) resolves.
 //   - SyncMap: A type-safe generic wrapper around sync.Map
+//   - KeyGate: Limits how many keys do work at once, while callers working on one key share its
+//     slot. A caller holding a slot passes the gate again for any key, so nested work never waits
+//     on itself.
 //
 // All concurrency primitives are designed to be composable and provide
 // fine-grained control over goroutine lifecycles, resource management, and
