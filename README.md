@@ -313,6 +313,27 @@ m.Range(func(k string, v int) bool {
 })
 ```
 
+### KeyGate
+
+Limits how many keys do work at once. Callers working on one key share its slot, so five readers
+of one document take one slot between them.
+
+```go
+gate := gocurrent.NewKeyGate[string](4) // at most 4 documents load at once
+
+ctx, done, err := gate.Enter(ctx, docID)
+if err != nil {
+    return err // ctx ended while waiting for a slot
+}
+defer done()
+load(ctx, docID)
+```
+
+The context `Enter` returns marks its caller as a holder of this gate. A later `Enter` with that
+context, for any key, takes no second slot. So a load that loads another document as part of its
+work never waits on itself, even with one slot. A nil `*KeyGate`, or `NewKeyGate(0)`, sets no
+limit.
+
 ## Features
 
 - **Type Safety**: All components are fully generic and type-safe
