@@ -121,9 +121,9 @@ func TestKeyGateLetsAHolderEnterAnotherKey(t *testing.T) {
 func TestKeyGateHolderOfOneGateWaitsAtAnother(t *testing.T) {
 	first, second := NewKeyGate[string](1), NewKeyGate[string](1)
 	release := make(chan struct{})
-	_, wg := holders(t, second, release, "x")
+	entered, wg := holders(t, second, release, "x")
 	defer func() { close(release); wg.Wait() }()
-	time.Sleep(20 * time.Millisecond)
+	<-entered
 	ctx, done, err := first.Enter(t.Context(), "a")
 	if err != nil {
 		t.Fatal(err)
@@ -139,8 +139,8 @@ func TestKeyGateHolderOfOneGateWaitsAtAnother(t *testing.T) {
 func TestKeyGateWaiterStopsWithItsContext(t *testing.T) {
 	g := NewKeyGate[string](1)
 	release := make(chan struct{})
-	_, wg := holders(t, g, release, "a")
-	time.Sleep(20 * time.Millisecond)
+	entered, wg := holders(t, g, release, "a")
+	<-entered
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer cancel()
 	if _, _, err := g.Enter(ctx, "b"); err != context.DeadlineExceeded {
@@ -155,6 +155,44 @@ func TestNilKeyGateLetsEveryoneIn(t *testing.T) {
 	ctx, done, err := g.Enter(t.Context(), "a")
 	if err != nil || ctx != t.Context() {
 		t.Fatalf("nil gate Enter = %v, %v; want the same context and no error", ctx, err)
+	}
+	done()
+}
+
+func TestKeyGateReleasedContextWaitsLikeAnyOther(t *testing.T) {
+	g := NewKeyGate[string](1)
+	ctx, done, err := g.Enter(t.Context(), "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done()
+	_, holdB, err := g.Enter(t.Context(), "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holdB()
+	ctx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancel()
+	if _, _, err := g.Enter(ctx, "c"); err != context.DeadlineExceeded {
+		t.Errorf("Enter(c) with a released context while b holds the slot = %v, want context.DeadlineExceeded", err)
+	}
+}
+
+func TestKeyGateWaiterThatStopsGetsACallableFunc(t *testing.T) {
+	g := NewKeyGate[string](1)
+	_, holdA, err := g.Enter(t.Context(), "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holdA()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, done, err := g.Enter(ctx, "b")
+	if err != context.Canceled {
+		t.Fatalf("Enter(b) with a cancelled context = %v, want context.Canceled", err)
+	}
+	if done == nil {
+		t.Fatal("Enter returned a nil func with its error")
 	}
 	done()
 }
