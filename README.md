@@ -348,6 +348,10 @@ limit.
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
+`make ci` runs all of CI through `scripts/ci.sh`. The GitHub workflow sets up Go and runs
+`make ci-test`, the same group ([local-ci](https://github.com/panyam/ci-actions/blob/main/local-ci/MIGRATING.md)).
+Run `make hooks` once per clone to install the pre-push hook.
+
 ## License
 
 This project is licensed under the GPL License.
