@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   test:
+    if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,5 +21,4 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Run tests with race detector
-        run: make test-race
+      - run: make ci-test
